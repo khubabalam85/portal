@@ -167,12 +167,78 @@ header h1{margin:0;font-size:2rem}
     return h + '</div></body></html>';
   }
   function render() { frame.srcdoc = doc(); }
-  printBtn.onclick = function () { frame.contentWindow.focus(); frame.contentWindow.print(); };
+  printBtn.onclick = function () {
+    var body = frame.contentDocument.body, z = 1;
+    body.style.width = '730px';
+    while (z > 0.62) {
+      body.style.width = (730 / z) + 'px';
+      if (body.scrollHeight * z <= 1020) break;
+      z -= 0.02;
+    }
+    body.style.zoom = z;
+    frame.contentWindow.focus();
+    frame.contentWindow.print();
+    setTimeout(render, 1000);
+  };
   wordBtn.onclick = function () {
-    var a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff', doc()], { type: 'application/msword' })), download: (title.value || 'lesson-plan') + '.doc' });
+    var t = looks[theme.value] || looks['Classic Certificate'], bw = ink.value === 'Black and white';
+    var svgs = new DOMParser().parseFromString(doc(), 'text/html').querySelectorAll('.card svg');
+    var shown = order.filter(function (i) { return boxes[i].value.trim(); });
+    Promise.all(Array.prototype.map.call(svgs, function (svg) {
+      return new Promise(function (done) {
+        var img = new Image();
+        img.onload = function () {
+          var c = document.createElement('canvas'); c.width = c.height = 64;
+          var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.drawImage(img, 8, 8, 48, 48);
+          done(c.toDataURL('image/png').split(',')[1]);
+        };
+        img.onerror = function () { done(''); };
+        var x = svg.outerHTML.replace(/ (xmlns|width|height)="[^"]*"/g, '').replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"');
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(x);
+      });
+    })).then(function (pngs) { saveWord(t, bw, shown, pngs); });
+  };
+  function saveWord(t, bw, shown, pngs) {
+    var name = theme.value, cols = t[2].split(',');
+    var two = /Columns|Bubbles|Sticky|Magazine|Comic|Medal|Chalkboard|Deco|Garden/.test(name);
+    var side = /Tabs|Table|Swiss|Timeline/.test(name);
+    var classic = /Classic|Royal|Deco|Table|News|Medal|Garden/.test(name);
+    var font = /Typewriter|Blueprint/.test(name) ? 'Courier New' : /Chalk|Sticky|Bubbles|Comic/.test(name) ? 'Comic Sans MS' : classic ? 'Georgia' : 'Calibri';
+    var line = classic ? 'double 4.5pt' : /Blueprint|Typewriter/.test(name) ? 'dashed 1.5pt' : 'solid 2.25pt';
+    function light(c) { var n = parseInt(c.slice(1).replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.6 + (n & 255) * 0.1) > 160; }
+    function cell(bg, content, extra) {
+      var fg = light(bg) ? '#000000' : '#ffffff';
+      return '<td bgcolor="' + bg + '" style="background:' + bg + ';color:' + fg + ';padding:6pt 9pt;' + (extra || '') + '">' + content + '</td>';
+    }
+    function card(i, n) {
+      var col = bw ? '#000000' : cols[i % cols.length], head = bw ? '#e8e8e8' : col;
+      var h = (pngs[n] ? '<img src="i' + n + '.png" width="24" height="24"> ' : '') + '<b style="font-size:14pt">' + parts[i] + '</b>' + (mins[i].value ? ' (' + esc(mins[i].value) + ' min)' : '');
+      var body = esc(boxes[i].value.trim()).split('\n').map(function (x) { return '<p style="margin:0 0 3pt">&#8226; ' + x + '</p>'; }).join('');
+      var open = '<table width="100%" cellspacing="0" style="border-collapse:collapse;border:' + line + ' ' + col + '">';
+      return side ? open + '<tr>' + cell(head, h, 'width:35%') + '<td style="padding:6pt 9pt">' + body + '</td></tr></table>'
+        : open + '<tr>' + cell(head, h, classic ? 'text-align:center' : '') + '</tr><tr><td style="padding:6pt 9pt">' + body + '</td></tr></table>';
+    }
+    var main = bw ? '#e8e8e8' : cols[0];
+    var time = start.value && end.value ? clock(start.value) + ' to ' + clock(end.value) : '';
+    var info2 = [batch.value ? 'Batch - ' + batch.value : '', time, info.value, date.value ? new Date(date.value + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '', sum() ? 'Duration: ' + sum() + ' minutes' : ''].filter(Boolean).join('  |  ');
+    var top = '<p style="font-size:18pt;letter-spacing:2pt;margin:0"><b>' + esc(inst.value.toUpperCase()) + '</b></p><p style="font-size:28pt;margin:0"><b>' + esc(title.value || 'Lesson Plan') + '</b></p><p style="margin:0">' + esc(info2) + '</p>';
+    var html = '<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]--><style>@page S{size:595pt 842pt;margin:36pt}div.S{page:S}body{font-family:"' + font + '";font-size:11pt}</style></head><body><div class="S">';
+    html += '<table width="100%" cellspacing="0"><tr>' + cell(main, top, 'text-align:center') + '</tr></table><p></p>';
+    if (two) {
+      html += '<table width="100%" cellspacing="8">';
+      for (var k = 0; k < shown.length; k += 2) html += '<tr><td width="50%" valign="top">' + card(shown[k], k) + '</td><td width="50%" valign="top">' + (k + 1 < shown.length ? card(shown[k + 1], k + 1) : '') + '</td></tr>';
+      html += '</table>';
+    } else shown.forEach(function (i, n) { html += card(i, n) + '<p style="margin:0">&nbsp;</p>'; });
+    html += '</div></body></html>';
+    html = html.replace(/[\u0080-\uffff]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+    var b = 'PLAN_PART', base = 'file:///C:/plan/';
+    var out = 'MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="' + b + '"\r\n\r\n--' + b + '\r\nContent-Type: text/html; charset="utf-8"\r\nContent-Location: ' + base + 'plan.htm\r\n\r\n' + html + '\r\n';
+    pngs.forEach(function (p, n) { if (p) out += '--' + b + '\r\nContent-Type: image/png\r\nContent-Transfer-Encoding: base64\r\nContent-Location: ' + base + 'i' + n + '.png\r\n\r\n' + p.replace(/.{76}/g, '$&\r\n') + '\r\n'; });
+    out += '--' + b + '--';
+    var a = el('a', { href: URL.createObjectURL(new Blob([out], { type: 'application/msword' })), download: (title.value || 'lesson-plan') + '.doc' });
     a.click();
     a.remove();
-  };
+  }
   var fields = [title, info, rough].concat(boxes, theme, date, ink);
   el('button', { type: 'button', textContent: 'New lesson plan' }).onclick = function () {
         fields.forEach(function (f) { if (f !== theme) f.value = ''; });
