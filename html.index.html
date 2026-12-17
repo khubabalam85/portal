@@ -1,0 +1,191 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lesson Planner (test)</title><style>:root{color-scheme:light}#ydip label{display:block;font-weight:600;margin:12px 0 4px}
+#ydip input,#ydip textarea,#ydip select{width:100%;box-sizing:border-box;padding:8px;border:1px solid #bbb;border-radius:8px;font:inherit}
+#ydip button{margin:14px 8px 14px 0;padding:10px 18px;border:0;border-radius:8px;background:#1d2b53;color:#fff;cursor:pointer}
+#ydip iframe{width:100%;height:800px;border:1px solid #ccc;background:#fff}
+body{margin:0;background:#f3f4fb;color:#1c2140;font:16px/1.5 system-ui,sans-serif}
+header{background:linear-gradient(120deg,#3a1c9b,#e0447c,#ff9d3c);color:#fff;text-align:center;padding:36px 16px}
+header h1{margin:0;font-size:2rem}
+#ydip{max-width:860px;margin:24px auto;padding:20px;background:#fff;border-radius:16px;box-shadow:0 8px 24px #0001}
+</style></head><body><header><h1>Lesson Planner</h1><p>Write your rough notes. Get a colorful lesson plan.</p></header><main id="ydip"></main><script>(function () {
+  var root = document.getElementById('ydip');
+  if (!root) return;
+  var parts = ['Objectives', 'Greetings', 'Icebreaker', 'Main Activity', 'Implementation of the Activity', 'Energizer', 'Feedback', 'Homework'];
+  var keys = [/^objectives?/i, /^greetings?/i, /^ice\s?-?breaker/i, /^(main activity(?!\s*implement)|explanation)/i, /^(main activity implementation|implementation( of the activity)?)/i, /^energi[sz]er/i, /^feedback/i, /^home\s?work/i];
+  var P = 'Playfair Display', C = 'Cormorant Garamond', O = 'Poppins', L = 'Lato', B = 'Baloo 2', Z = 'Cinzel', M = 'Courier Prime', H = 'Caveat', S = 'Oswald';
+  var V = '#ef476f,#06a77d,#7b4fd6,#e07a00,#1d7fd1,#c2367a,#2f8f46,#5560c0', D = '#6b1f2a,#1f3a5f,#2f5233,#7a5312';
+  var looks = {
+   'Classic Certificate': [Z, C, D, 'body{background:#fbf6e9;border:12px double #9a7b2f}.hero{text-align:center;border-bottom:3px double #9a7b2f}.grid{display:block}.card{text-align:center;border-bottom:1px solid #cbb26a}.ico{display:flex;margin:auto}h2{display:block;color:var(--c)}li{list-style:none}'],
+   'Newspaper': [P, L, '#111', 'body{background:#f7f4ec}.hero{text-align:center;border-top:6px solid #111;border-bottom:3px double #111}.grid{display:block;columns:2;column-rule:1px solid #999}.card{margin-bottom:14px}h2{border-bottom:2px solid #111}.ico{background:#111}'],
+   'Timeline': [O, L, V, '.hero{border-left:10px solid #222}.grid{display:block;margin-left:24px;border-left:4px solid #ccd}.card{position:relative;padding-left:34px}.ico{position:absolute;left:-17px;border-radius:50%;border:4px solid #fff}h2{color:var(--c)}'],
+   'Side Tabs': [O, L, V, '.hero{background:#222a44;color:#fff;border-radius:12px}.grid{display:block}.card{display:grid;grid-template-columns:180px 1fr;margin-bottom:10px;border:2px solid var(--c);border-radius:12px;overflow:hidden}h2{background:var(--c);color:#fff;margin:0;flex-direction:column;justify-content:center;text-align:center}'],
+   'Three Columns': [S, L, V, '.hero{border-bottom:8px solid #222;text-transform:uppercase}.grid{grid-template-columns:1fr 1fr 1fr}.card{border-top:8px solid var(--c);background:#f4f4f7;padding:8px}h2{display:block;font-size:17px}'],
+   'Playful Bubbles': [B, L, V, 'body{background:#fff4d9}.hero{background:#ff6b5e;color:#fff;border-radius:60px;text-align:center}.card{border:4px dashed var(--c);border-radius:40px;background:#fff;padding:14px}.card:nth-child(even){transform:rotate(1deg)}.card:nth-child(odd){transform:rotate(-1deg)}.ico{border-radius:50%}'],
+   'Chalkboard': [H, H, '#ffe27a,#8ee6c2,#ffb3c6,#a9d8ff', 'body{background:#203a30;color:#fff;border:14px solid #8b5a2b;font-size:21px}.hero{text-align:center;border-bottom:2px dashed #fff}.card{border:2px dashed #ffffff88;padding:10px}h2{color:var(--c)}.ico{background:none;border:2px solid var(--c)}.ico svg{stroke:var(--c)}'],
+   'Sticky Notes': [H, L, '#c2367a,#1d7fd1,#2f8f46,#b86200', 'body{background:#c9a878}.hero{background:#fff;text-align:center;box-shadow:4px 6px 0 #0003}.card{background:#fff3a0;padding:16px;box-shadow:5px 8px 10px #0004;transform:rotate(-1.5deg)}.card:nth-child(even){background:#c9f2ff;transform:rotate(1.5deg)}h2{font-size:28px;color:var(--c)}'],
+   'Blueprint': [M, M, '#7fdcff', 'body{background:#0d3b66;color:#e8f6ff;background-image:linear-gradient(#fff1 1px,transparent 1px),linear-gradient(90deg,#fff1 1px,transparent 1px);background-size:24px 24px}.hero,.card{border:1px solid #fff;padding:12px}.ico{background:none;border:1px solid #fff}'],
+   'Typewriter': [M, M, '#333', 'body{background:#f1ead8}.hero{border-bottom:2px dashed #333}.grid{display:block;counter-reset:n}.card{padding:8px 0;border-bottom:1px dashed #777}h2{text-transform:uppercase}h2:before{counter-increment:n;content:counter(n) "."}.ico{background:#333}'],
+   'Royal Navy': [P, C, '#d4af55', 'body{background:#101a3a;color:#f6edd6;font-size:18px}.hero{text-align:center;border:2px solid #d4af55;outline:1px solid #d4af55;outline-offset:6px}.card{border-top:2px solid #d4af55;padding-top:8px}h2{color:#e7c777}.ico{border-radius:50%}.ico svg{stroke:#101a3a}'],
+   'Zigzag Path': [O, L, V, '.hero{text-align:center;background:#eef}.grid{display:block}.card{width:68%;margin-bottom:-4px;padding:12px;border:3px solid var(--c);border-radius:50px}.card:nth-child(even){margin-left:32%;text-align:right}h2{color:var(--c)}.card:nth-child(even) h2{flex-direction:row-reverse}li{list-style-position:inside}'],
+   'Honour Table': [C, L, D, '.hero{text-align:center}.grid{display:table;width:100%;border-collapse:collapse}.card{display:table-row}h2,ul{display:table-cell;border:2px solid #555;padding:10px 24px;vertical-align:middle}h2{width:32%;background:#f3ede0;color:var(--c)}.ico{display:inline-flex;margin-right:8px}'],
+   'Magazine Cover': [S, L, V, '.hero{background:#111;color:#fff;padding:50px 24px}h1{font-size:64px;text-transform:uppercase}.grid{grid-template-columns:2fr 1fr}.card{padding:12px;background:#f2f2f2}.card:nth-child(3n+1){background:var(--c);color:#fff}h2{text-transform:uppercase;font-size:24px}'],
+   'Folder Files': [O, L, '#d9822b,#3a86a8,#8a63b0,#5a9a55', 'body{background:#ece7df}.hero{background:#4a3f35;color:#fff;border-radius:8px}.grid{display:block}h2{display:inline-flex;background:var(--c);color:#fff;margin:0;padding:6px 22px;border-radius:14px 14px 0 0}ul{margin:0 0 6px;background:#fff;border-top:5px solid var(--c);padding:12px 32px}'],
+   'Art Deco': [Z, L, '#b8902f', 'body{background:#14120f;color:#f3ead2}.hero{text-align:center;border-top:8px double #b8902f;border-bottom:8px double #b8902f}.card{border:1px solid #b8902f;outline:1px solid #b8902f;outline-offset:-6px;padding:18px;text-align:center}h2{display:block;color:#d9b45a}.ico{display:flex;margin:auto;transform:rotate(45deg)}.ico svg{transform:rotate(-45deg)}li{list-style:none}'],
+   'Garden': [C, L, '#3f7d46,#8a9a2b,#b5654a,#2f7f73', 'body{background:#f1f7ec;font-size:16px}.hero{background:#3f6b45;color:#fff;border-radius:0 80px 0 80px;text-align:center}.card{background:#fff;border-radius:0 50px 0 50px;border-left:6px solid var(--c);padding:16px}h2{color:var(--c)}.ico{border-radius:50% 0 50% 0}'],
+   'Minimal Swiss': [O, O, '#e10600', 'h1{font-size:56px}.hero{border-top:14px solid #e10600}.grid{display:block}.card{display:grid;grid-template-columns:1fr 2fr;border-top:2px solid #111;padding:10px 0}.ico{background:none}.ico svg{stroke:#e10600}'],
+   'Comic Panels': [B, B, '#ffd23f,#3bceac,#ff70a6,#70d6ff', '.hero{background:#ffd23f;border:5px solid #111;box-shadow:8px 8px 0 #111}.card{border:4px solid #111;box-shadow:6px 6px 0 #111}.card:nth-child(3n+1){grid-column:span 2}h2{background:var(--c);margin:0;padding:8px;border-bottom:4px solid #111}.ico{background:#111}'],
+   'Medal Circles': [P, L, V, 'body{background:#f7f5ff}.hero{text-align:center}.grid{grid-template-columns:1fr 1fr}.card{background:#fff;border-radius:200px 200px 20px 20px;text-align:center;padding:18px;border-bottom:8px solid var(--c)}h2{display:block}.ico{display:flex;margin:auto;width:70px;height:70px;border-radius:50%;outline:4px double var(--c);outline-offset:3px}li{list-style:none}']
+  };
+  function el(tag, props, parent) {
+    var e = Object.assign(document.createElement(tag), props);
+    (parent || root).appendChild(e);
+    return e;
+  }
+  function field(label, tag, rows) {
+    el('label', { textContent: label });
+    var f = el(tag, {});
+    f.setAttribute('aria-label', label);
+    if (rows) f.rows = rows;
+    f.addEventListener('input', render);
+    return f;
+  }
+  var title = field('Lesson title', 'input');
+  var info = field('Class and teacher', 'input');
+  var date = field('Date', 'input');
+  date.type = 'date';
+  var rough = field('Paste rough notes (optional). Start each part with its name, e.g. "Icebreaker:"', 'textarea', 6);
+  var split = el('button', { type: 'button', textContent: 'Sort my notes into sections' });
+  var note = el('p', {});
+  var boxes = parts.map(function (p) { return field(p, 'textarea', 3); });
+  var order = [0, 1, 2, 3, 4, 5, 6, 7], mins = [], wraps = [];
+  var inst = field('Institute name', 'input');
+  inst.addEventListener('input', function () { arrange(); });
+  var batch = field('Batch name', 'input'), start = field('Class starts at', 'input'), end = field('Class ends at', 'input');
+  start.type = end.type = 'time';
+  [batch, start, end].forEach(function (x) { x.addEventListener('input', function () { arrange(); }); });
+  el('p', { textContent: 'Each box below is one step of your class. Type how many minutes it needs. To change the order, use "Do this earlier" or "Do this later".' });
+  function clock(v) {
+    if (!v) return '';
+    var p = v.split(':'), h = Number(p[0]);
+    return (h % 12 || 12) + ':' + p[1] + (h < 12 ? ' AM' : ' PM');
+  }
+  var heads = [], moves = [];
+  var total = el('p', { style: 'font-weight:700' });
+  var list = el('div', {});
+  boxes.forEach(function (b, i) {
+    var w = el('div', { style: 'border:2px solid #c9cdea;border-radius:14px;padding:12px;margin-bottom:14px' }, list), row;
+    heads[i] = b.previousElementSibling;
+    moves[i] = [];
+    w.appendChild(b.previousElementSibling);
+    w.appendChild(b);
+    row = el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px' }, w);
+    el('span', { textContent: 'Time needed (minutes):' }, row);
+    mins[i] = el('input', { type: 'number', min: 0, max: 90, placeholder: 'e.g. 10', style: 'width:90px' }, row);
+    mins[i].setAttribute('aria-label', parts[i] + ' minutes');
+    mins[i].addEventListener('input', function () { arrange(); });
+    [['↑ Do this earlier', -1], ['↓ Do this later', 1]].forEach(function (m) {
+      var btn = el('button', { type: 'button', textContent: m[0] }, row);
+      moves[i].push(btn);
+      btn.onclick = function () {
+        var p = order.indexOf(i), q = p + m[1];
+        if (q < 0 || q > 7) return;
+        order[p] = order[q];
+        order[q] = i;
+        arrange();
+      };
+    });
+    wraps[i] = w;
+  });
+  function sum() { return mins.reduce(function (n, m) { return n + (Number(m.value) || 0); }, 0); }
+  function arrange() {
+    order.forEach(function (i) { list.appendChild(wraps[i]); });
+    order.forEach(function (i, p) {
+      heads[i].textContent = 'Step ' + (p + 1) + ': ' + parts[i];
+      moves[i][0].disabled = p === 0;
+      moves[i][1].disabled = p === 7;
+      moves[i].forEach(function (x) { x.style.opacity = x.disabled ? 0.35 : 1; });
+    });
+    var left = 90 - sum();
+    total.textContent = sum() + ' of 90 minutes planned. ' + (left < 0 ? -left + ' minutes too many!' : left + ' minutes left.');
+    total.style.color = left < 0 ? '#c00' : '#1c2140';
+    if (ready) render();
+  }
+  var ready = false;
+  var theme = field('Design', 'select');
+  Object.keys(looks).forEach(function (n) { el('option', { textContent: n }, theme); });
+  theme.addEventListener('change', render);
+  var ink = field('Print colors', 'select');
+  ['Full color', 'Black and white'].forEach(function (n) { el('option', { textContent: n }, ink); });
+  ink.addEventListener('change', function () { render(); });
+  var printBtn = el('button', { type: 'button', textContent: 'Print / Save as PDF' });
+  var wordBtn = el('button', { type: 'button', textContent: 'Download for Word' });
+  var frame = el('iframe', { title: 'Lesson plan preview' });
+
+  split.onclick = function () {
+    note.textContent = '';
+    var found = [], current = -1, extra = [];
+    rough.value.split('\n').forEach(function (line) {
+      var clean = line.trim();
+      var i = keys.findIndex(function (k) { return k.test(clean); });
+      var rest = i > -1 ? clean.replace(keys[i], '') : '';
+      if (i > -1 && /^\s*([:\-–].*)?$/.test(rest)) {
+        current = i;
+        found[i] = found[i] || [];
+        clean = rest.replace(/^\s*[:\-–]\s*/, '');
+      }
+      if (clean) (current > -1 ? found[current] : extra).push(clean);
+    });
+    found.forEach(function (lines, i) { if (lines) boxes[i].value = lines.join('\n'); });
+    if (extra.length) note.textContent = 'No section name for: ' + extra.join(' | ') + '. Please place these yourself.';
+    render();
+  };
+
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function doc() {
+    var t = looks[theme.value] || looks['Classic Certificate'];
+    var paths = [
+      '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+      '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
+      '<path d="M12 2v20M3 7l18 10M21 7L3 17M9 4l3 2 3-2M9 20l3-2 3 2"/>',
+      '<path d="M9 15l-3-3c3-6 8-9 14-9 0 6-3 11-9 14l-3-3M6 12H3l3-4h4M12 17v4l4-3v-4"/><circle cx="15" cy="9" r="2"/>',
+      '<path d="M9 18h6M10 22h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 2H9s0-1-1-2z"/>',
+      '<path d="M13 2L4 14h7l-1 8 10-13h-7z"/>',
+      '<path d="M7 11l4-8c2 0 3 1 3 3l-1 4h7l-2 10H7zM3 11h4v9H3z"/>',
+      '<path d="M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6"/>'];
+    var cols = t[2].split(','), d = date.value ? new Date(date.value + 'T00:00:00') : null;
+    var when = d ? d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    var base = '@page{size:A4;margin:8mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;padding:18px;background:#fff;color:#222;font:15px/1.5 "' + t[1] + '",serif}h1,h2{font-family:"' + t[0] + '",serif;line-height:1.2}h1{font-size:40px;margin:4px 0}.hero{padding:20px;margin-bottom:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.card{break-inside:avoid}h2{display:flex;align-items:center;gap:10px;font-size:21px;margin:6px 0}ul{margin:8px 0;padding-left:20px}.ico{display:inline-flex;flex:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:12px;background:var(--c)}.ico svg{width:60%;height:60%;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}';
+    var fonts = [t[0], t[1]].filter(function (f, i, a) { return a.indexOf(f) === i; }).map(function (f) { return 'family=' + f.replace(/ /g, '+'); }).join('&');
+    var h = '<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?' + fonts + '&display=swap" rel="stylesheet"><style>' + base + t[3] + '.ico{width:30px!important;height:30px!important}.ico svg{width:18px;height:18px}' + (ink.value === 'Black and white' ? '*{color:#000!important;background-color:#fff!important;background-image:none!important;box-shadow:none!important;text-shadow:none!important;border-color:#000!important;outline-color:#000!important}.hero{background-color:#e8e8e8!important;border:3px double #000!important}.hero *{background-color:transparent!important}h2,h2:before{background-color:#e8e8e8!important}.card{outline:1px solid #999;outline-offset:2px}.ico{background-color:#000!important}.ico svg,.ico svg *{background-color:transparent!important;stroke:#fff!important}' : '') + '</style></head><body>';
+    h += '<div class="hero">' + (inst.value ? '<div style="font:700 26px/1.3 &quot;' + t[0] + '&quot;,serif;letter-spacing:3px;text-transform:uppercase;border-bottom:2px solid;display:inline-block;padding-bottom:4px;margin-bottom:8px">' + esc(inst.value) + '</div>' : '') + '<h1>' + esc(title.value || 'Lesson Plan') + '</h1><div>' + esc([batch.value ? 'Batch - ' + batch.value : '', clock(start.value) && clock(end.value) ? clock(start.value) + ' to ' + clock(end.value) : '', info.value, when, sum() ? 'Duration: ' + sum() + ' minutes' : ''].filter(Boolean).join('  |  ')) + '</div></div><div class="grid">';
+    order.forEach(function (i) {
+      var b = boxes[i];
+      var lines = b.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+      if (lines.length) h += '<div class="card" style="--c:' + cols[i % cols.length] + '"><h2><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24">' + paths[i] + '</svg></span>' + parts[i] + (mins[i].value ? ' <small>(' + esc(mins[i].value) + ' min)</small>' : '') + '</h2><ul>' + lines.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+    });
+    return h + '</div></body></html>';
+  }
+  function render() { frame.srcdoc = doc(); }
+  printBtn.onclick = function () { frame.contentWindow.focus(); frame.contentWindow.print(); };
+  wordBtn.onclick = function () {
+    var a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff', doc()], { type: 'application/msword' })), download: (title.value || 'lesson-plan') + '.doc' });
+    a.click();
+    a.remove();
+  };
+  var fields = [title, info, rough].concat(boxes, theme, date, ink);
+  el('button', { type: 'button', textContent: 'New lesson plan' }).onclick = function () {
+        fields.forEach(function (f) { if (f !== theme) f.value = ''; });
+    render();
+  };
+  title.value = 'My Family'; info.value = 'Grade 3 · Sample lesson'; date.value = '2026-12-17';
+  ['Learn five family words\nSpeak one full sentence', 'Say salaam and smile', 'Guess who game', 'Draw your family tree\nTell your partner about it', 'Show the words on the board\nStudents practise in pairs', 'Stand up, stretch and clap', 'Thumbs up or thumbs down', 'Write five sentences'].forEach(function (v, i) { boxes[i].value = v; });
+  root.insertBefore(frame, root.firstChild);
+  root.insertBefore(theme, frame);
+  root.insertBefore(ink, frame);
+  [5, 5, 10, 20, 25, 10, 10, 5].forEach(function (v, i) { mins[i].value = v; });
+  inst.value = 'Youth Development Institute'; batch.value = 'Sample'; start.value = '14:30'; end.value = '16:00';
+  ready = true;
+  arrange();
+})();
+</script></body></html>
